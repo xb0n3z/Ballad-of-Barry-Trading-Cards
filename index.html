@@ -108,6 +108,8 @@
       cursor: zoom-in;
       display: block;
       background: #12141a;
+      color: var(--muted);
+      font-size: 0.78rem;
     }
 
     .card-footer {
@@ -249,8 +251,8 @@
     // --- EASY CONFIGURATION ---
     const TOTAL_CARDS = 48;
     const CARD_FOLDER = "cards";
-    const CARD_PREFIX = "BarryTradingCards (";
-    const CARD_SUFFIX = ").jpeg";
+    const CARD_PREFIX = "BarryTradingCards-";
+    const CARD_SUFFIX = ".jpeg";
     const ZIP_FILENAME = "BarryTradingCards-All-48.zip";
 
     // Optional: list custom names if you want them instead of "Card #01"
@@ -290,6 +292,7 @@
           class="card-thumb"
           loading="lazy"
           data-index="${index}"
+          onerror="this.alt='Missing: ' + decodeURIComponent(this.src.split('/').pop())"
         />
         <div class="card-footer">
           <span class="card-title" title="${card.title}">${card.title}</span>
