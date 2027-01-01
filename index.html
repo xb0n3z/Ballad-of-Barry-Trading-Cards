@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trading Card Gallery</title>
+  <!-- JSZip for in-browser ZIP creation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --border: #2a2f3a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Banner */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .banner-img {
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 0 auto 14px;
+      background: var(--surface);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+    }
+
+    .btn-dl-all {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #111;
+      border: none;
+      font-size: 0.92rem;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-dl-all:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-dl-all:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    /* Card Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+    }
+
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 3 / 4; /* matches 864x1152 exactly */
+      object-fit: cover;
+      cursor: zoom-in;
+      display: block;
+      background: #12141a;
+    }
+
+    .card-footer {
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-dl {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--accent);
+      color: #111;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      transition: background 0.15s ease;
+    }
+
+    .btn-dl:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Lightbox Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-content {
+      position: relative;
+      max-width: 92vw;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .modal-img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+    }
+
+    .modal-btn {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .modal-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .close-btn {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      font-size: 1.8rem;
+      background: none;
+      border: none;
+      color: var(--text);
+      cursor: pointer;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="banner.png" alt="Trading Card Collection Banner" class="banner-img" />
+      <p class="subtitle">Click any card to preview full size, hit <strong>Download</strong> for a single card, or grab the full set below.</p>
+      <button id="downloadAllBtn" class="btn-dl-all">
+        &#8681; Download All 48 Cards (.zip)
+      </button>
+    </header>
+
+    <main id="gallery" class="grid"></main>
+  </div>
+
+  <!-- Lightbox Preview -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <button class="close-btn" id="closeModal" aria-label="Close">&times;</button>
+    <div class="modal-content">
+      <img id="modalImg" class="modal-img" src="" alt="" />
+      <div class="modal-bar">
+        <button class="modal-btn" id="prevBtn">&larr; Prev</button>
+        <span id="modalTitle" style="font-weight:600; font-size:0.9rem;"></span>
+        <a id="modalDl" class="btn-dl" href="" download>Download</a>
+        <button class="modal-btn" id="nextBtn">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- EASY CONFIGURATION ---
+    const TOTAL_CARDS = 48;
+    const CARD_FOLDER = "cards";
+    const CARD_PREFIX = "BarryTradingCards (";
+    const CARD_SUFFIX = ").jpg";
+    const ZIP_FILENAME = "BarryTradingCards-All-48.zip";
+
+    // Optional: list custom names if you want them instead of "Card #01"
+    const CUSTOM_NAMES = {
+      // 1: "Barry the Brave",
+      // 2: "Sassy Axe",
+    };
+    // --------------------------
+
+    const cards = Array.from({ length: TOTAL_CARDS }, (_, i) => {
+      const num = i + 1;
+      const fileName = `${CARD_PREFIX}${num}${CARD_SUFFIX}`;
+      return {
+        num,
+        title: CUSTOM_NAMES[num] || `Card #${String(num).padStart(2, "0")}`,
+        fileName,
+        file: `${CARD_FOLDER}/${encodeURIComponent(fileName)}`,
+      };
+    });
+
+    const gallery = document.getElementById("gallery");
+    const modal = document.getElementById("modal");
+    const modalImg = document.getElementById("modalImg");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalDl = document.getElementById("modalDl");
+    const downloadAllBtn = document.getElementById("downloadAllBtn");
+    let currentIndex = 0;
+
+    // Build grid
+    cards.forEach((card, index) => {
+      const el = document.createElement("article");
+      el.className = "card";
+      el.innerHTML = `
+        <img
+          src="${card.file}"
+          alt="${card.title}"
+          class="card-thumb"
+          loading="lazy"
+          data-index="${index}"
+        />
+        <div class="card-footer">
+          <span class="card-title" title="${card.title}">${card.title}</span>
+          <a href="${card.file}" download="${card.fileName}" class="btn-dl">Download</a>
+        </div>
+      `;
+      el.querySelector(".card-thumb").addEventListener("click", () => openModal(index));
+      gallery.appendChild(el);
+    });
+
+    // Download All as ZIP
+    downloadAllBtn.addEventListener("click", async () => {
+      const originalText = downloadAllBtn.innerHTML;
+      downloadAllBtn.disabled = true;
+
+      try {
+        const zip = new JSZip();
+        const folder = zip.folder("BarryTradingCards");
+        let done = 0;
+
+        for (const card of cards) {
+          const response = await fetch(card.file);
+          if (!response.ok) {
+            throw new Error(`Failed to load ${card.fileName}`);
+          }
+          const blob = await response.blob();
+          folder.file(card.fileName, blob);
+          done++;
+          downloadAllBtn.textContent = `Gathering cards... (${done}/${cards.length})`;
+        }
+
+        downloadAllBtn.textContent = "Creating ZIP...";
+        const zipBlob = await zip.generateAsync({ type: "blob" });
+
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = ZIP_FILENAME;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        downloadAllBtn.innerHTML = "&#10003; Download Complete!";
+        setTimeout(() => {
+          downloadAllBtn.innerHTML = originalText;
+          downloadAllBtn.disabled = false;
+        }, 2500);
+      } catch (err) {
+        console.error(err);
+        downloadAllBtn.textContent = "Error creating ZIP — try again";
+        setTimeout(() => {
+          downloadAllBtn.innerHTML = originalText;
+          downloadAllBtn.disabled = false;
+        }, 3000);
+      }
+    });
+
+    function openModal(index) {
+      currentIndex = (index + cards.length) % cards.length;
+      const card = cards[currentIndex];
+      modalImg.src = card.file;
+      modalImg.alt = card.title;
+      modalTitle.textContent = card.title;
+      modalDl.href = card.file;
+      modalDl.download = card.fileName;
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+    }
+
+    document.getElementById("closeModal").addEventListener("click", closeModal);
+    document.getElementById("prevBtn").addEventListener("click", () => openModal(currentIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => openModal(currentIndex + 1));
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!modal.classList.contains("open")) return;
+      if (e.key === "Escape") closeModal();
+      if (e.key === "ArrowLeft") openModal(currentIndex - 1);
+      if (e.key === "ArrowRight") openModal(currentIndex + 1);
+    });
+  </script>
+</body>
+</html>
