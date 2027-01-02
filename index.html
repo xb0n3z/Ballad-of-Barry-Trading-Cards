@@ -52,7 +52,16 @@
     .subtitle {
       color: var(--muted);
       font-size: 0.95rem;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle a {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .subtitle a:hover {
+      color: var(--accent-hover);
     }
 
     .btn-dl-all {
@@ -67,6 +76,7 @@
       padding: 10px 20px;
       border-radius: 8px;
       cursor: pointer;
+      margin-top: 6px;
       transition: background 0.15s ease, opacity 0.15s ease;
     }
 
@@ -152,11 +162,11 @@
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.88);
+      background: rgba(0, 0, 0, 0.9);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 20px 72px;
       z-index: 1000;
     }
 
@@ -179,7 +189,7 @@
       max-height: 78vh;
       border-radius: 10px;
       border: 1px solid var(--border);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
     }
 
     .modal-bar {
@@ -190,6 +200,8 @@
       border: 1px solid var(--border);
       padding: 8px 14px;
       border-radius: 999px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .modal-btn {
@@ -207,16 +219,72 @@
       color: var(--accent);
     }
 
+    /* Side Arrows for Zoom Mode */
+    .nav-arrow {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 52px;
+      height: 52px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(24, 27, 34, 0.88);
+      color: var(--text);
+      font-size: 1.75rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1010;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-arrow:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #111;
+    }
+
+    .nav-arrow.prev { left: 18px; }
+    .nav-arrow.next { right: 18px; }
+
     .close-btn {
       position: fixed;
       top: 18px;
       right: 22px;
-      font-size: 1.8rem;
-      background: none;
-      border: none;
+      font-size: 2rem;
+      background: rgba(24, 27, 34, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      width: 44px;
+      height: 44px;
       color: var(--text);
       cursor: pointer;
       line-height: 1;
+      z-index: 1010;
+    }
+
+    .close-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    @media (max-width: 640px) {
+      .modal {
+        padding: 16px 14px;
+      }
+
+      .nav-arrow {
+        top: auto;
+        bottom: 18px;
+        transform: none;
+        width: 46px;
+        height: 46px;
+      }
+
+      .nav-arrow.prev { left: 14px; }
+      .nav-arrow.next { right: 14px; }
     }
   </style>
 </head>
@@ -225,8 +293,11 @@
     <header>
       <img src="banner.png" alt="Trading Card Collection Banner" class="banner-img" />
       <p class="subtitle">Click any card to preview full size, hit <strong>Download</strong> for a single card, or grab the full set below.</p>
-      <p class="subtitle">Click on link to view the Ballad of Barry Music Video and Premier Night Debut videos</p>
-      <p class="subtitle"><a href="https://www.youtube.com/@ItsAllGood13" target="_blank" rel="noopener noreferrer">https://www.youtube.com/@ItsAllGood13</a></p>
+      <p class="subtitle">
+        <a href="https://www.youtube.com/@ItsAllGood13" target="_blank" rel="noopener noreferrer">
+          Watch the Ballad of Barry Music Video &amp; Premiere Night Debut on YouTube
+        </a>
+      </p>
       <button id="downloadAllBtn" class="btn-dl-all">
         &#8681; Download All 48 Cards (.zip)
       </button>
@@ -238,6 +309,8 @@
   <!-- Lightbox Preview -->
   <div id="modal" class="modal" role="dialog" aria-modal="true">
     <button class="close-btn" id="closeModal" aria-label="Close">&times;</button>
+    <button class="nav-arrow prev" id="arrowPrev" aria-label="Previous card">&#8249;</button>
+    <button class="nav-arrow next" id="arrowNext" aria-label="Next card">&#8250;</button>
     <div class="modal-content">
       <img id="modalImg" class="modal-img" src="" alt="" />
       <div class="modal-bar">
@@ -358,7 +431,7 @@
       const card = cards[currentIndex];
       modalImg.src = card.file;
       modalImg.alt = card.title;
-      modalTitle.textContent = card.title;
+      modalTitle.textContent = `${card.title} (${currentIndex + 1} / ${cards.length})`;
       modalDl.href = card.file;
       modalDl.download = card.fileName;
       modal.classList.add("open");
@@ -369,6 +442,14 @@
     }
 
     document.getElementById("closeModal").addEventListener("click", closeModal);
+    document.getElementById("arrowPrev").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openModal(currentIndex - 1);
+    });
+    document.getElementById("arrowNext").addEventListener("click", (e) => {
+      e.stopPropagation();
+      openModal(currentIndex + 1);
+    });
     document.getElementById("prevBtn").addEventListener("click", () => openModal(currentIndex - 1));
     document.getElementById("nextBtn").addEventListener("click", () => openModal(currentIndex + 1));
 
